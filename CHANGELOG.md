@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- 開発: CI の `Quality (lowest-direct deps)` が下限の依存で実際にテストするようにした (#213)。
+  `uv sync --frozen` はロックをそのまま入れるため `--resolution lowest-direct` が効かず、下限ではなく
+  ロックの版をテストしていた。`--frozen` を外して `--upgrade` を足し、下限の版が入ったことを確かめる
+  手順を加えた。下限で落ちた 3 件に合わせて `pandas` の下限を `>=2.0` から `>=2.2.1` に上げた
+  (2.0.0〜2.2.0 は numpy 1.24 と組むと object 列の比較で `ValueError` になる)。`numpy>=1.24` は
+  そのままで通る。
+- `detect_drift` の `drift_ranking` を ΔAIC の昇順にした (H-0028, #187)。差の証拠が強い列が先頭に
+  なり、証拠のない列(ΔAIC が 0 以上)が証拠のある列より上に来ることはない。列と値は変わらない。
+  `head(n)`、行番号、index のラベルで行を取るコードは結果が変わる。以前の順序は
+  `drift_ranking.sort_values("delta_aic", key=abs, ascending=False, ignore_index=True)` で得られる。
+- `catdap2` の `pool=0` を `pool=1` の別名と定義した (H-0029, #186)。結果は変わらない。R の
+  `pool = 0` は等間隔の区間を保つが、pycatdap の `pool=0` は保たない。`pool=1` を既定とする
+  説明も直した(`pool` を省略すると全ての列をカテゴリとして扱う)。
+- `catdap2` の部分集合の探索と `discover_error_slices` を速くした (#211)。列の組み合わせの集計で、
+  行ごとの処理をなくした。結果は変わらない。組み合わせる列の全てに値がある行が 1 つもないときの
+  `ValueError` は、理由が分かる文にした。
+- 開発: Dependabot の Python 依存の更新対象を `uv.lock` だけにした (#205)。`pyproject.toml` の下限は
+  自動では上げない。
+
 ## [1.0.0] — 2026-12-25
 
 公開 API を確定した最初の安定版。数値列の自動ビンと ΔAIC が 0.14 と変わりうる。変更点と対応は
